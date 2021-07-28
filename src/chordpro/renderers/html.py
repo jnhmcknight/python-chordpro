@@ -13,21 +13,28 @@ HTML = '''<html>
 <head>
   <title>{title}</title>
   <style>
-  .verse-name {{ font-weight: bold; margin-bottom: 0; text-transform: uppercase; }}
+  h4.verse-name {{ font-weight: normal; }}
+  .verse-name {{ margin-bottom: 0; }}
   .verse-body {{ padding-left: 2rem; }}
-  .chord {{ font-weight: bold; text-align: center; }}
+  .chord {{ text-align: center; }}
+  {styles}
   </style>
 </head>
 <body>
 {body}
 </body>
 </html>'''
+STYLES = {
+    'verse_name_bold': '.verse-name { font-weight: bold !important; }',
+    'verse_upper': '.verse-name { text-transform: uppercase; }',
+    'chord_bold': '.chord { font-weight: bold; }'
+}
 
 
-def render(song):
+def render(song, verse_upper=False, verse_name_bold=False, chord_bold=False):
     """Render a song to HTML"""
     rendered_verses = []
-    for verse in song.verses:
+    for verse in song.verse_order:
         rendered_lines = []
         for line in verse.lines:
             rendered_chords = []
@@ -45,4 +52,11 @@ def render(song):
     title = song.metadata.get('title') or 'Song'
     metadata = TITLE.format(title=title, artist=song.metadata.get('artist') or song.metadata.get('composer') or '')
     body = metadata + '\n' + '\n'.join(rendered_verses)
-    return HTML.format(title=title, body=body)
+    styles = ''
+    if verse_name_bold:
+        styles += STYLES['verse_name_bold'] + '\n'
+    if verse_upper:
+        styles += STYLES['verse_upper'] + '\n'
+    if chord_bold:
+        styles += STYLES['chord_bold'] + '\n'
+    return HTML.format(title=title, body=body, styles=styles)

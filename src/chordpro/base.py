@@ -7,6 +7,7 @@ from chordpro.constants import KNOWN_DIRECTIVES, KNOWN_VERSE_TYPES
 DIRECTIVE = re.compile(r'\{(.*?): *(.*?)\}')
 START_OF = re.compile(r'\{start_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')(: *(.*?))?\}')
 END_OF = re.compile(r'\{end_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')\}')
+CHORUS_MARKER = re.compile(r'\{chorus(: *(.*?))?\}')
 CHORD_WORD = re.compile(r'(.*?)\[(.*?)\]')
 HYPHEN_CACHE = {}
 SYLLABLE_EXCEPTIONS = {
@@ -71,7 +72,7 @@ class Word(object):
         4. Add chord to syllable
         """
         word_parts = []
-        chords = ['']  # Due to regex, chords will always be 1 behind, so create an empty item to bump them along
+        chords = ['']
         match = CHORD_WORD.match(word)
         while match:
             word_parts.append(match.group(1))
@@ -100,18 +101,41 @@ class Word(object):
             sylls = [whole_word]
         for syll in sylls:
             syllable = Syllable(syll)
-            for i, part in enumerate(word_parts):
+            can_consume = False
+            for idx, part in enumerate(word_parts):
                 if part.startswith(syll):
-                    syllable.chord = chords[i]
+                    can_consume = True
+                    syllable.chord = chords[idx]
                     break
             self.syllables.append(syllable)
+            if can_consume:
+                word_parts = word_parts[idx + 1:]
+                chords = chords[idx + 1:]
+        # Process any left over chords, they're trailing chords
+        for chord in chords:
+            self.syllables.append(Syllable('', chord))
 
 
 class Line(object):
 
     def __init__(self, line=None):
         if line:
-            self.words = [Word(word) for word in line.split(' ')]
+            words = line.split(' ')
+            # Split trailing chords into their own "words"
+            last_word = words[-1]
+            trailing_chords = []
+            for part in last_word.split('['):
+                if not part:
+                    continue
+                if part.split(']')[-1] == '':
+                    trailing_chords.append('[{}]'.format(part.split(']')[0]))
+            # remove chords from last word
+            for chord in trailing_chords:
+                last_word = last_word.replace(chord, '')
+            # replace last word, and append trailing chords as separate words
+            words[-1] = last_word
+            words.extend(trailing_chords)
+            self.words = [Word(word) for word in words]
         else:
             self.words = []
 
@@ -132,7 +156,7 @@ class Verse(object):
         match = START_OF.match(line)
         verse = cls(match.group(1))
         if len(match.groups()) > 1:
-            verse.title = match.group(3)
+            verse.title = match.group(3) or match.group(1).title()
         return verse
 
     @staticmethod
@@ -145,6 +169,18 @@ class Verse(object):
         if not type_:
             return match is not None
         return match.group(1) == type_
+
+    @staticmethod
+    def is_chorus_marker(line):
+        return line.strip().startswith('{chorus')
+
+    @staticmethod
+    def get_chorus_from_marker(line):
+        match = CHORUS_MARKER.match(line)
+        if not match:
+            return None
+        if len(match.groups()) > 1:
+            return match.group(2)
 
 
 class Metadata(object):
@@ -170,6 +206,7 @@ class Song(object):
     def parse(self, filename):
         self.metadata = Metadata()
         self.verses = []
+        self.verse_order = []
         with open(filename) as song_file:
             is_verse = False
             current_verse = None
@@ -179,6 +216,7 @@ class Song(object):
                 elif Verse.is_start_of_verse(line):
                     is_verse = True
                     current_verse = Verse.parse(line)
+                    self.verse_order.append(current_verse)
                 elif Verse.is_end_of_verse(line):
                     if not Verse.is_end_of_verse(line, current_verse.type_):
                         raise MismatchedVerseType(line_number, current_verse.type_)
@@ -187,3 +225,9 @@ class Song(object):
                     current_verse = None
                 elif is_verse:
                     current_verse.add_line(line.strip())
+                elif Verse.is_chorus_marker(line):
+                    chorus_name = Verse.get_chorus_from_marker(line)
+                    for verse in self.verses[::-1]:
+                        if verse.title == chorus_name or verse.type_ == "chorus":
+                            self.verse_order.append(verse)
+                            break
