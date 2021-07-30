@@ -1,14 +1,8 @@
-import re
-
 from hyphen import Hyphenator
 
-from chordpro.constants import KNOWN_DIRECTIVES, KNOWN_VERSE_TYPES
+from chordpro.constants import DIRECTIVE, CHORD_WORD, CHORUS_MARKER, KNOWN_DIRECTIVES, \
+    START_OF, END_OF
 
-DIRECTIVE = re.compile(r'\{(.*?): *(.*?)\}')
-START_OF = re.compile(r'\{start_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')(: *(.*?))?\}')
-END_OF = re.compile(r'\{end_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')\}')
-CHORUS_MARKER = re.compile(r'\{chorus(: *(.*?))?\}')
-CHORD_WORD = re.compile(r'(.*?)\[(.*?)\]')
 HYPHEN_CACHE = {}
 SYLLABLE_EXCEPTIONS = {
     'outer': ['out', 'er']
