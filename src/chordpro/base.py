@@ -30,18 +30,13 @@ class Directive(object):
             return None
         for known_directive in KNOWN_DIRECTIVES:
             if match.group(1) in known_directive:
-                self.directive = match.group(1)
+                self.directive = known_directive[0]
                 self.info = match.group(2)
 
     @staticmethod
     def is_directive(line):
         """Check if a line in a file contains a directive"""
-        match = DIRECTIVE.match(line)
-        if match:
-            for known_directive in KNOWN_DIRECTIVES:
-                if match.group(1) in known_directive:
-                    return True
-        return False
+        return DIRECTIVE.match(line) is not None
 
 
 class Syllable(object):
