@@ -34,3 +34,4 @@ START_OF = re.compile(r'\{start_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')(: *(.*
 END_OF = re.compile(r'\{end_of_(' + '|'.join(KNOWN_VERSE_TYPES) + r')\}')
 CHORUS_MARKER = re.compile(r'\{chorus(: *(.*?))?\}')
 CHORD_WORD = re.compile(r'(.*?)\[(.*?)\]')
+CHORD = re.compile(r'\[(.*?)\]')
