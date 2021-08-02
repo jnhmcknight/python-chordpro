@@ -1,7 +1,7 @@
 from hyphen import Hyphenator
 
-from chordpro.constants import DIRECTIVE, CHORD_WORD, CHORUS_MARKER, KNOWN_DIRECTIVES, \
-    START_OF, END_OF
+from chordpro.constants import BRIDGE_MARKER, CHORD_WORD, CHORUS_MARKER, DIRECTIVE, END_OF, \
+    KNOWN_DIRECTIVES, START_OF, VERSE_MARKER
 
 HYPHEN_CACHE = {}
 SYLLABLE_EXCEPTIONS = {
@@ -160,12 +160,36 @@ class Verse(object):
         return match.group(1) == type_
 
     @staticmethod
+    def is_verse_marker(line):
+        return line.strip().startswith('{verse')
+
+    @staticmethod
+    def get_verse_from_marker(line):
+        match = VERSE_MARKER.match(line)
+        if not match:
+            return None
+        if len(match.groups()) > 1:
+            return match.group(2)
+
+    @staticmethod
     def is_chorus_marker(line):
         return line.strip().startswith('{chorus')
 
     @staticmethod
     def get_chorus_from_marker(line):
         match = CHORUS_MARKER.match(line)
+        if not match:
+            return None
+        if len(match.groups()) > 1:
+            return match.group(2)
+
+    @staticmethod
+    def is_bridge_marker(line):
+        return line.strip().startswith('{bridge')
+
+    @staticmethod
+    def get_bridge_from_marker(line):
+        match = BRIDGE_MARKER.match(line)
         if not match:
             return None
         if len(match.groups()) > 1:
@@ -214,9 +238,36 @@ class Song(object):
                 current_verse = None
             elif is_verse:
                 current_verse.add_line(line.strip())
+            elif Verse.is_verse_marker(line):
+                verse_name = Verse.get_verse_from_marker(line)
+                for verse in self.verses[::-1]:
+                    if verse.type_ != 'verse':
+                        continue
+                    if verse_name and verse.title == verse_name:
+                        self.verse_order.append(verse)
+                        break
+                    elif not verse_name:
+                        self.verse_order.append(verse)
+                        break
             elif Verse.is_chorus_marker(line):
                 chorus_name = Verse.get_chorus_from_marker(line)
                 for verse in self.verses[::-1]:
-                    if verse.title == chorus_name or verse.type_ == "chorus":
+                    if verse.type_ != 'chorus':
+                        continue
+                    if chorus_name and verse.title == chorus_name:
+                        self.verse_order.append(verse)
+                        break
+                    elif not chorus_name:
+                        self.verse_order.append(verse)
+                        break
+            elif Verse.is_bridge_marker(line):
+                bridge_name = Verse.get_bridge_from_marker(line)
+                for verse in self.verses[::-1]:
+                    if verse.type_ != 'bridge':
+                        continue
+                    elif bridge_name and verse.title == bridge_name:
+                        self.verse_order.append(verse)
+                        break
+                    elif not bridge_name:
                         self.verse_order.append(verse)
                         break
