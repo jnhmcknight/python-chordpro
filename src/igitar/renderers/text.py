@@ -1,6 +1,13 @@
 import os
 
 
+TEXT_OPTIONS = {}
+
+
+def get_options(group=None):
+    return TEXT_OPTIONS
+
+
 def render(song, verse_upper=False):
     """Render a song to a text file"""
     nl = os.linesep
