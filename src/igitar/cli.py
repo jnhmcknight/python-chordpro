@@ -57,9 +57,9 @@ def main():
 
         song = Song(args.input)
         if args.format == 'text':
-            output = text_render(song, **render_params)
+            output = text_render(song, options=render_params)
         else:
-            output = html_render(song, **render_params)
+            output = html_render(song, options=render_params)
         if args.output:
             with open(args.output, 'w') as output_file:
                 output_file.write(output)
