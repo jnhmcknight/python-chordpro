@@ -1,5 +1,57 @@
 [build-system]
-requires = ["setuptools>=42", "wheel", "setuptools_scm[toml]>=3.4"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
 
-[tool.setuptools_scm]
+[project]
+name = "igitar"
+dynamic = ["version"]
+description = "A ChordPro parser, written in Python"
+readme = "README.rst"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "Raoul Snyman", email = "raoul@snyman.info" },
+]
+keywords = [
+    "chords",
+    "guitar",
+    "music",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "pyhyphen",
+]
+
+[project.scripts]
+igitar = "igitar.cli:main"
+
+[project.urls]
+Homepage = "https://git.snyman.info/raoul/igitar"
+
+[tool.hatch.version]
+source = "vcs"
+path = "src/igitar/_version.py"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/igitar/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/igitar",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src",
+]
