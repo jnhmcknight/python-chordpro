@@ -43,15 +43,36 @@ Homepage = "https://git.snyman.info/raoul/igitar"
 source = "vcs"
 path = "src/igitar/_version.py"
 
+[tool.hatch.envs.default]
+dependencies = [
+    "pytest",
+    "pytest-watch",
+    "pytest-cov"
+]
+
+[tool.hatch.envs.default.scripts]
+tests = "pytest --cov-report=html --cov=igitar --cov=tests {args}"
+
+[tool.hatch.envs.lint]
+detached = true
+dependencies = [
+  "mypy>=1.0.0",
+  "flake8>=6.1.0",
+]
+
+[tool.hatch.envs.lint.scripts]
+typing = "mypy --install-types --non-interactive {args:src/igitar tests}"
+style = "flake8"
+all = [
+  "style",
+  "typing",
+]
+
 [tool.hatch.build.hooks.vcs]
 version-file = "src/igitar/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = [
-    "src/igitar",
-]
+packages = ["src/igitar"]
 
 [tool.hatch.build.targets.sdist]
-include = [
-    "src",
-]
+include = ["src"]
